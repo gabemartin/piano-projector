@@ -1,0 +1,31 @@
+---
+description: Core project conventions for piano-projector. Apply to all files.
+globs: ["**/*.js", "**/*.php", "**/*.html", "**/*.css", "**/*.md"]
+alwaysApply: true
+---
+
+# Piano Projector — Project Rules
+
+## After every change
+- Append a changelog entry to `README.md` under the `## Changelog` section.
+  Format: `### YYYY-MM-DD — <short description>`
+- Keep README sections up to date (Quick Start, API reference, architecture).
+
+## State and controls
+- All shared state lives in `src/state/app-state.js`. Never store mutable UI state in component variables that aren't reflected there.
+- Sensor positions are always normalized coordinates 0–1 relative to the stage. Never store pixel values in state.
+- To add a new realtime control: call `registerControl()` in `src/controls/registry.js`. Do NOT add ad-hoc UI elements to `layout.js`.
+
+## Dependencies
+- Do not add new npm packages without adding a justification comment in `README.md` under `## Dependencies`.
+- Prefer Web platform APIs over libraries where the native API is simple (e.g. Pointer Events for drag, Web Audio API for sound).
+
+## PHP API
+- PHP handlers may only write files inside `data/clips/`. Never construct paths from user input without `validate_uuid()`.
+- All PHP responses must be JSON with `Content-Type: application/json`.
+- The `data/clips/` directory contents are gitignored. Never commit clip data.
+
+## Code style
+- ES modules throughout (`type: module` in package.json).
+- No default exports from modules that export multiple things — use named exports.
+- Keep functions under ~50 lines. Extract helpers rather than nesting deeply.

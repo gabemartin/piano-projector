@@ -1,0 +1,48 @@
+---
+description: PHP clip API conventions and schema rules.
+globs: ["api/**/*.php"]
+alwaysApply: false
+---
+
+# Clips API Rules
+
+## Clip schema (v1)
+Every clip file must conform to this structure:
+```json
+{
+  "version": 1,
+  "id": "<uuid-v4>",
+  "name": "<string, max 100 chars>",
+  "animation": {
+    "speed":    "<float, 0.25–4>",
+    "duration": "<float, 1–16>",
+    "pattern":  "<string, [a-z0-9_-]>"
+  },
+  "audio": {
+    "baseNote": "<note name, e.g. F#4>",
+    "scale":    "<scale key, e.g. major>"
+  },
+  "sensors": [
+    { "id": "<int 0-11>", "x": "<float 0-1>", "y": "<float 0-1>" }
+  ]
+}
+```
+
+## Security
+- Always call `validate_uuid($id)` before constructing any file path from `$id`.
+- Sanitize all clip fields in `sanitize_clip()` — no raw user strings in paths.
+- PHP only writes inside `DATA_DIR`. Use `realpath()` checks if constructing subdirectory paths.
+
+## Directory layout
+- Each clip lives in its own UUID directory: `data/clips/<uuid>/clip.json`.
+- Do not store binary assets or non-JSON files in clip directories.
+- Never commit anything under `data/clips/` (gitignored).
+
+## Versioning
+- The `version` field must always be present and set to the current schema version integer.
+- When bumping the schema version, add a migration note here and handle old versions in `sanitize_clip()`.
+
+## Response format
+- All responses: `Content-Type: application/json`.
+- Success: `200 OK` (GET, PUT, DELETE), `201 Created` (POST).
+- Error: `{ "error": "<message>" }` with appropriate HTTP status code.

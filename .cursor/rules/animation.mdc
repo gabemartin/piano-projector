@@ -1,0 +1,37 @@
+---
+description: Two.js and GSAP conventions for animation patterns.
+globs: ["src/animation/**/*.js"]
+alwaysApply: false
+---
+
+# Animation Rules
+
+## Library responsibilities
+- **Two.js** owns all geometry: creating, positioning, and updating path/shape objects.
+- **GSAP** owns all timing: durations, easing, repeating, `timeScale`, and morph transitions.
+- Do NOT use GSAP to rewrite geometry properties every frame for continuous motion — use a `proxy` object in `onUpdate` and update Two.js from it.
+
+## Pattern module contract
+Every file in `src/animation/patterns/` must export:
+```js
+export function create(two, state)   // Build shapes and timelines
+export function setSpeed(v)          // Apply timeScale to all timelines
+export function setDuration(v)       // Rebuild timelines with new base duration
+export function update()             // Called on stage resize — reposition shapes
+export function destroy()            // Kill timelines, clear two.js scene
+```
+
+## Loop correctness
+- All loops must be seamless: either use `ease: 'none'` on a full-cycle tween, or ensure start and end values match.
+- Never rebuild a GSAP timeline just to change speed — call `tl.timeScale(v)` instead.
+- When duration changes, rebuild timelines but preserve progress: capture `tl.progress()` before `tl.kill()` and replay on the new timeline.
+
+## High-contrast requirement
+- Shapes must be white (`#fff`) or near-white on black (`#000`) background.
+- Stroke width should be visible at projector distances: minimum 1.5px.
+- Avoid fill-only shapes without stroke — prefer stroke or a combination.
+
+## Performance
+- Keep shape count reasonable for SVG renderer (< 50 active elements).
+- For > 50 shapes, switch to `Two.Types.canvas` in the engine.
+- Avoid calling `two.update()` more than once per `requestAnimationFrame`.

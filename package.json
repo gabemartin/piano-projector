@@ -1,0 +1,23 @@
+{
+  "name": "piano-projector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently --names \"vite,php\" --prefix-colors \"cyan,yellow\" \"vite\" \"npm run dev:php\"",
+    "dev:php": "php -S localhost:8080 -t . router.php",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "gsap": "^3.15.0",
+    "two.js": "^0.8.23"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.1",
+    "concurrently": "^9.2.3",
+    "daisyui": "^5.6.0",
+    "tailwindcss": "^4.3.1",
+    "vite": "^8.1.0"
+  }
+}
