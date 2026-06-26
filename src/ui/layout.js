@@ -96,6 +96,7 @@ export function buildLayout(appEl) {
         <label for="drawer-toggle" class="drawer-overlay"></label>
         <aside class="bg-base-200 w-64 min-h-full p-4 overflow-y-auto">
           <div class="text-lg font-bold mb-4 text-accent">Controls</div>
+          <div id="audio-panel"></div>
           <div id="control-panel"></div>
           <div id="presets-panel"></div>
         </aside>
@@ -130,6 +131,7 @@ export function buildLayout(appEl) {
   return {
     canvasContainer: appEl.querySelector('#canvas-container'),
     sensorOverlay:   appEl.querySelector('#sensor-overlay'),
+    audioPanel:      appEl.querySelector('#audio-panel'),
     controlPanel:    appEl.querySelector('#control-panel'),
     presetsPanel:    appEl.querySelector('#presets-panel'),
     showToast,

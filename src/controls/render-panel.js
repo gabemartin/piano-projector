@@ -33,11 +33,15 @@ export function renderPanel() {
   panelEl.innerHTML = '';
 
   for (const [groupName, items] of groups) {
-    const isCollapsible = items.some(c => c.collapsible);
+    // Groups starting with '_' are internal/hidden — skip rendering
+    if (groupName.startsWith('_')) continue;
+    const visibleItems = items.filter(c => !c.visible || c.visible(state));
+    if (visibleItems.length === 0) continue;
+    const isCollapsible = visibleItems.some(c => c.collapsible);
     panelEl.appendChild(
       isCollapsible
-        ? buildCollapsibleSection(groupName, items, state)
-        : buildSection(groupName, items, state)
+        ? buildCollapsibleSection(groupName, visibleItems, state)
+        : buildSection(groupName, visibleItems, state)
     );
   }
 }
@@ -210,12 +214,34 @@ function buildControl(ctrl, state) {
     });
 
   } else if (ctrl.type === 'toggle') {
+    // Render as a single row: label left, switch right
+    const row = document.createElement('label');
+    row.className = 'flex items-center justify-between mb-3 cursor-pointer';
+
+    const span = document.createElement('span');
+    span.className   = 'label-text text-sm';
+    span.textContent = ctrl.label;
+
     input = document.createElement('input');
     input.type      = 'checkbox';
     input.className = 'toggle toggle-accent';
     input.checked   = !!currentVal;
+    input.dataset.ctrlId = ctrl.id;
     input.addEventListener('change', () => {
       ctrl.onChange(input.checked, getState());
+    });
+
+    row.append(span, input);
+    return row;
+
+  } else if (ctrl.type === 'text') {
+    input = document.createElement('input');
+    input.type        = 'text';
+    input.className   = 'input input-bordered input-sm w-full';
+    input.value       = currentVal ?? '';
+    input.placeholder = ctrl.placeholder ?? '';
+    input.addEventListener('change', () => {
+      ctrl.onChange(input.value, getState());
     });
 
   }
@@ -236,13 +262,14 @@ export function syncControlValue(ctrlId, value) {
   if (!el) return;
   if (el.type === 'range' || el.type === 'number') {
     el.value = value;
-    // Also update the badge if it exists
     const badge = el.closest('.form-control')?.querySelector('.label-text-alt');
     if (badge) badge.textContent = formatVal(value, getControls().find(c => c.id === ctrlId));
   } else if (el.tagName === 'SELECT') {
     el.value = value;
   } else if (el.type === 'checkbox') {
     el.checked = !!value;
+  } else if (el.type === 'text') {
+    el.value = value ?? '';
   }
 }
 

@@ -70,6 +70,46 @@ export async function loadPattern(nameOrSchema, state) {
   mod.create(two, state);
 }
 
+/**
+ * Source-aware pattern loader. Branches on state.animation.source:
+ *  'vector' → dynamic-renderer with resolved schema (existing behaviour)
+ *  'bitmap' → bitmap-spin.js
+ *  'video'  → video-loop.js
+ */
+export async function loadActivePattern(state) {
+  const source = state.animation?.source ?? 'vector';
+
+  if (pattern) {
+    pattern.destroy?.();
+    two.clear();
+  }
+
+  if (source === 'bitmap') {
+    const mod = await import('./patterns/bitmap-spin.js');
+    pattern = mod;
+    mod.create(two, state);
+    return;
+  }
+
+  if (source === 'video') {
+    const mod = await import('./patterns/video-loop.js');
+    pattern = mod;
+    mod.create(two, state);
+    return;
+  }
+
+  // 'vector' — existing path
+  const schema = state.patternSchema ?? (await import('./schema.js')).TURNTABLE_SNAPSHOT;
+  const mod = await import('./dynamic-renderer.js');
+  pattern = mod;
+  mod.create(two, { ...state, patternSchema: schema });
+}
+
+/** Push live param changes into the active pattern without a full reload. */
+export function updateActive(state) {
+  pattern?.update?.(state);
+}
+
 /** Rebuild the active pattern after a schema change. */
 export function reloadFromState(state) {
   pattern?.update?.(state);

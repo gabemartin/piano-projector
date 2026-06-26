@@ -16,12 +16,15 @@ function patchTurntable(state, patch) {
   setPatternSchema(base);
 }
 
+const isVector = s => (s.animation?.source ?? 'vector') === 'vector';
+
 export function registerPatternControls() {
   registerControl({
-    id:    'turntableRadius',
-    label: 'Disc Size',
-    group: 'Pattern',
-    type:  'range',
+    id:      'turntableRadius',
+    label:   'Disc Size',
+    group:   'Pattern',
+    type:    'range',
+    visible: isVector,
     min:   0.15,
     max:   0.5,
     step:  0.01,
@@ -33,10 +36,11 @@ export function registerPatternControls() {
   });
 
   registerControl({
-    id:    'turntableStroke',
-    label: 'Ring Stroke',
-    group: 'Pattern',
-    type:  'range',
+    id:      'turntableStroke',
+    label:   'Ring Stroke',
+    group:   'Pattern',
+    type:    'range',
+    visible: isVector,
     min:   0.5,
     max:   8,
     step:  0.25,
@@ -48,10 +52,11 @@ export function registerPatternControls() {
   });
 
   registerControl({
-    id:    'satelliteCount',
-    label: 'Satellites',
-    group: 'Pattern',
-    type:  'range',
+    id:      'satelliteCount',
+    label:   'Satellites',
+    group:   'Pattern',
+    type:    'range',
+    visible: isVector,
     min:   0,
     max:   12,
     step:  1,
@@ -74,10 +79,11 @@ export function registerPatternControls() {
   });
 
   registerControl({
-    id:    'satelliteSize',
-    label: 'Satellite Size',
-    group: 'Pattern',
-    type:  'range',
+    id:      'satelliteSize',
+    label:   'Satellite Size',
+    group:   'Pattern',
+    type:    'range',
+    visible: isVector,
     min:   1,
     max:   12,
     step:  0.5,

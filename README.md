@@ -1,6 +1,6 @@
 # Piano Projector
 
-A browser-based vector animation loop library with a scale-aware audio sensor system. High-contrast animated shapes play on a 3:2 canvas; 12 draggable luminance sensors trigger musical notes in harmony when white areas of the animation pass over them.
+A browser-based animation loop player with a scale-aware audio sensor system. Three selectable render sources — vector pattern, spinning bitmap, and video loop — play on a 3:2 canvas; 12 draggable luminance sensors trigger musical notes in harmony when bright areas of the animation pass over them.
 
 ---
 
@@ -39,7 +39,9 @@ Outputs to `dist/`. Point your PHP-capable web server at the project root with `
 Browser (Vite SPA)
 ├── Two.js              — procedural vector geometry (canvas renderer)
 ├── GSAP                — loop timing, duration, speed (timeScale)
-├── dynamic-renderer.js — renders pattern JSON schemas as live animations
+├── dynamic-renderer.js — renders pattern JSON schemas as live animations (vector source)
+├── bitmap-spin.js      — spins a square image on the canvas (bitmap source)
+├── video-loop.js       — plays a video letterboxed with optional crossfade (video source)
 ├── Pattern Editor      — floating panel with mini SVG canvas for shape editing
 ├── Web Audio API       — oscillator synth
 └── Tailwind/DaisyUI    — UI components
@@ -47,9 +49,29 @@ Browser (Vite SPA)
 PHP (built-in server / Apache / Nginx)
 ├── api/clips.php    — REST CRUD for session clips → data/clips/
 └── api/patterns.php — REST CRUD for pattern schemas → data/patterns/
+
+public/media/
+├── manifest.json   — lists available bitmap and video assets (edit manually)
+└── *.png / *.mp4   — place assets here; they are served as static files
 ```
 
 State flows one way: controls → `app-state.js` → animation/audio engines and draft-store.
+
+### Adding media assets (bitmap or video)
+
+1. Drop your file into `public/media/` (or `dist/media/` for production builds).
+2. Edit `public/media/manifest.json` to add an entry:
+
+```json
+{
+  "bitmaps": [{ "file": "disc.png", "label": "Disc" }],
+  "videos":  [{ "file": "loop.mp4", "label": "Loop" }]
+}
+```
+
+3. The asset appears in the **Bitmap Image** / **Video File** dropdowns automatically on next page load. No build step required.
+
+Alternatively, paste any `https://` URL into the **Bitmap URL** / **Video URL** field (select "Custom URL…" first). Cross-origin assets without CORS headers will play visually but sensors won't trigger (canvas taint).
 
 ---
 
@@ -80,7 +102,11 @@ registerControl({
 
 3. Import your file in `src/main.js` and call the register function during boot.
 
-Supported control types: `range`, `select`, `number`, `toggle`.
+Supported control types: `range`, `select`, `number`, `toggle`, `text`.
+
+Optional descriptor fields:
+- `visible: (state) => boolean` — hide the control when the predicate returns false (panel re-renders on source change to apply visibility)
+- `placeholder: string` — placeholder text for `text` inputs
 
 ---
 
@@ -93,7 +119,21 @@ Clips are saved as JSON under `data/clips/<uuid>/clip.json`.
   "version": 1,
   "id": "550e8400-e29b-41d4-a716-446655440000",
   "name": "my loop",
-  "animation": { "speed": 1, "duration": 4, "pattern": "default-loop" },
+  "animation": {
+    "speed": 1,
+    "duration": 4,
+    "pattern": "default-loop",
+    "source": "vector",
+    "media": {
+      "bitmapAsset": "",
+      "bitmapUrl": "",
+      "bitmapScale": 0.7,
+      "videoAsset": "",
+      "videoUrl": "",
+      "videoCrossfade": true,
+      "crossfadeDuration": 0.5
+    }
+  },
   "audio": { "baseNote": "F#4", "scale": "major" },
   "sensors": [
     { "id": 0, "x": 0.15, "y": 0.2 },
@@ -101,6 +141,8 @@ Clips are saved as JSON under `data/clips/<uuid>/clip.json`.
   ]
 }
 ```
+
+`animation.source` is `"vector"` (default), `"bitmap"`, or `"video"`. When `source` is `"bitmap"` or `"video"`, `animation.media` fields control the asset and playback options. Old clips without `source`/`media` default to `"vector"` automatically.
 
 ---
 
@@ -146,13 +188,15 @@ Same REST shape as clips. Pattern JSON is stored at `data/patterns/<uuid>/patter
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `two.js` | ^0.8.23 | SVG/canvas vector scene graph |
-| `gsap` | ^3.15.0 | Animation timing, loops, morphing |
+| `two.js` | ^0.8.23 | SVG/canvas vector scene graph; also handles image sprites for bitmap spin |
+| `gsap` | ^3.15.0 | Animation timing, loops, morphing; crossfade opacity tweens |
 | `tailwindcss` | ^4.3.1 | Utility-first styling |
 | `daisyui` | ^5.6.0 | DaisyUI component library |
 | `vite` | ^8.1.0 | Build tool and dev server |
 | `@tailwindcss/vite` | ^4.3.1 | Tailwind v4 Vite plugin |
 | `concurrently` | ^9.2.3 | Run Vite + PHP in parallel during dev |
+
+Video and bitmap rendering use Web platform APIs (Canvas2D, HTMLVideoElement) — no additional packages needed.
 
 ---
 
@@ -178,6 +222,43 @@ GitHub Actions builds `dist/` via Vite and deploys with `.github/workflows/deplo
 ---
 
 ## Changelog
+
+### 2026-06-26 — Remove unload confirmation prompt
+
+- Removed the `beforeunload` handler that triggered the browser's "Reload site? Changes you made may not be saved." dialog. Drafts are auto-saved to local storage on every state change, so the warning was redundant and just interrupted reloads.
+
+### 2026-06-26 — Invert Colors toggle for bitmap and video sources
+
+- Added **Invert Colors** toggle (per-source, visible in bitmap and video modes) — uses `ctx.filter = 'invert(1)'` so the sampler sees inverted luminance values; useful for white-on-black footage that needs to be flipped
+- Added `mediaInvert` to `animation.media` state defaults
+
+### 2026-06-26 — Randomize skips None/Custom URL for asset selects
+
+- Added `randomizeFilter: (opt) => boolean` to the control descriptor contract; randomizer uses it to exclude options before picking randomly
+- Bitmap Image and Video File selects now only randomize among real manifest assets; if no manifest assets exist the control is left unchanged rather than reset to None
+
+### 2026-06-26 — Bitmap spin: circular mask toggle
+
+- Added **Circle Mask** toggle to the bitmap controls — when on, the image is clipped to a circle so it looks like a vinyl record spinning on a turntable
+- Refactored `bitmap-spin.js` to draw directly to the Two.js canvas context (consistent with `video-loop.js`), enabling arbitrary 2D clipping paths
+- Added `bitmapCircleMask` to `animation.media` state defaults
+
+### 2026-06-26 — Video loop fills full canvas width
+
+- Changed video-loop scaling from contain (letterbox) to fill-width: video always spans edge-to-edge horizontally, maintains aspect ratio, and centers vertically
+
+### 2026-06-26 — Selectable render sources: Vector / Bitmap Spin / Video Loop
+
+- Added `animation.source` state field (`'vector' | 'bitmap' | 'video'`) and `animation.media` sub-object for per-source asset and playback settings
+- Added `setMediaParam()` to `app-state.js`; `setState` merges `media` safely so old drafts load without changes
+- Added `src/animation/patterns/bitmap-spin.js` — spins a centered square image with GSAP rotation; `bitmapScale` range control resizes it live relative to the shorter canvas dimension
+- Added `src/animation/patterns/video-loop.js` — plays a video letterboxed (contain, centered); crossfade mode (default) dissolves between two video elements at the loop seam; hard-cut mode uses native `loop`; `setSpeed` maps to `video.playbackRate`
+- Added `loadActivePattern(state)` and `updateActive(state)` to the animation engine; boot now uses `loadActivePattern` instead of the old `loadPattern(schema, state)` call
+- Added `src/media/assets.js` with `loadManifest()` (fetches `public/media/manifest.json`, fail-soft) and `resolveMediaUrl()` (prepends `import.meta.env.BASE_URL` for GitHub Pages subpath support)
+- Added `public/media/manifest.json` — empty arrays by default; populate with `{ "file", "label" }` entries for the asset dropdowns
+- Added `src/controls/source-controls.js` registering: Source select, Bitmap Image select + Custom URL text + Bitmap Scale range, Video File select + Custom URL text + Crossfade Loop toggle + Crossfade (s) range
+- Render panel now supports `visible(state)` predicate on control descriptors (hides/shows controls per source) and a `'text'` input type with optional `placeholder`
+- No new npm dependencies added
 
 ### 2026-06-26 — GitHub Pages deployment
 

@@ -1,0 +1,26 @@
+{
+  "bitmaps": [
+    {
+      "label": "Blinds",
+      "file": "blinds.jpg"
+    },
+    {
+      "label": "Edges",
+      "file": "edges.webp"
+    },
+    {
+      "label": "Spokes",
+      "file": "spokes.jpg"
+    }
+  ],
+  "videos": [
+    {
+      "label": "Bold",
+      "file": "bold.mp4"
+    },
+    {
+      "label": "Geo",
+      "file": "geo.mp4"
+    }
+  ]
+}

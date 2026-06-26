@@ -3,19 +3,18 @@
  * Boot order:
  *   1. Build UI shell
  *   2. Restore draft (if any) from localStorage
- *   3. Init animation engine + load pattern
+ *   3. Init animation engine + load active source (vector/bitmap/video)
  *   4. Init sensor overlay + sampler
  *   5. Register controls + render panel
  *   6. Wire draft-store to state changes
  */
 
 import { buildLayout } from './ui/layout.js';
-import { initEngine, loadPattern, reloadFromState } from './animation/engine.js';
-import { TURNTABLE_SNAPSHOT } from './animation/schema.js';
+import { initEngine, loadActivePattern, reloadFromState } from './animation/engine.js';
 import { initOverlay, syncFromState } from './sensors/overlay.js';
 import { initSampler } from './sensors/sampler.js';
 import { initDotControls } from './sensors/dot-controls.js';
-import { initPanel, renderPanel } from './controls/render-panel.js';
+import { initPanel } from './controls/render-panel.js';
 import { initPresetsPanel } from './controls/presets-panel.js';
 import { registerSpeedDuration } from './controls/speed-duration.js';
 import { registerScaleControls } from './controls/scale-controls.js';
@@ -23,6 +22,8 @@ import { registerRandomizer } from './controls/randomizer.js';
 import { registerSensorReset } from './controls/sensor-reset.js';
 import { registerGlobalAudioControls } from './controls/global-audio-controls.js';
 import { registerPatternControls } from './controls/pattern-controls.js';
+import { registerSourceControls } from './controls/source-controls.js';
+import { initAudioPanel, syncAudioPanel } from './controls/audio-panel.js';
 import { initEditorPanel } from './editor/editor-panel.js';
 import { getState, setState, onStateChange } from './state/app-state.js';
 import { initDraftStore, loadDraft, saveDraft } from './state/draft-store.js';
@@ -31,7 +32,7 @@ async function boot() {
   const appEl = document.getElementById('app');
 
   // 1. Build HTML shell
-  const { canvasContainer, sensorOverlay, controlPanel, presetsPanel, showToast } = buildLayout(appEl);
+  const { canvasContainer, sensorOverlay, audioPanel, controlPanel, presetsPanel, showToast } = buildLayout(appEl);
 
   // 2. Restore draft before anything else renders
   const draft = loadDraft();
@@ -39,11 +40,10 @@ async function boot() {
     setState(draft);
   }
 
-  // 3. Init animation engine (dynamic renderer with turntable snapshot as default)
+  // 3. Init animation engine — source-aware dispatch
   initEngine(canvasContainer);
   const state = getState();
-  const schema = state.patternSchema ?? TURNTABLE_SNAPSHOT;
-  await loadPattern(schema, state);
+  await loadActivePattern(state);
 
   // 4. Sensor overlay (must come after canvas exists)
   // The sensor overlay needs pointer-events enabled on the wrapper
@@ -59,6 +59,8 @@ async function boot() {
   registerRandomizer();
   registerSensorReset();
   registerPatternControls();
+  registerSourceControls();
+  initAudioPanel(audioPanel);
   initPanel(controlPanel);
   initPresetsPanel(presetsPanel);
   initEditorPanel(appEl, showToast);
@@ -75,14 +77,7 @@ async function boot() {
       schemaRef = s.patternSchema;
       reloadFromState(s);
     }
-  });
-
-  // Warn on unload if dirty
-  window.addEventListener('beforeunload', e => {
-    const draft = loadDraft();
-    if (draft && !getState().clipId) {
-      e.preventDefault();
-    }
+    syncAudioPanel();
   });
 }
 

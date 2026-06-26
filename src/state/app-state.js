@@ -50,6 +50,20 @@ function createDefaultAudio() {
   };
 }
 
+function createDefaultMedia() {
+  return {
+    bitmapAsset:       '',
+    bitmapUrl:         '',
+    bitmapScale:       0.7,
+    bitmapCircleMask:  false,
+    videoAsset:        '',
+    videoUrl:          '',
+    videoCrossfade:    true,
+    crossfadeDuration: 0.5,
+    mediaInvert:       false,
+  };
+}
+
 function createDefaultState() {
   return {
     clipId:         null,
@@ -59,6 +73,8 @@ function createDefaultState() {
       speed:    1,
       duration: 4,
       pattern:  'default-loop',
+      source:   'vector',
+      media:    createDefaultMedia(),
     },
     audio: createDefaultAudio(),
     sensors: DEFAULT_SENSORS.map(s => ({ ...s })),
@@ -95,11 +111,18 @@ export function setState(partial) {
     nextAudio.globalSensor = normalizeSensorAudio({});
   }
 
+  const incomingAnim = partial.animation ?? {};
+  const mergedMedia  = { ...createDefaultMedia(), ..._state.animation.media, ...(incomingAnim.media ?? {}) };
+
   _state = {
     ..._state,
     ...partial,
-    animation: { ..._state.animation, ...(partial.animation ?? {}) },
-    audio:     nextAudio,
+    animation: {
+      ..._state.animation,
+      ...incomingAnim,
+      media: mergedMedia,
+    },
+    audio:   nextAudio,
     sensors: Array.isArray(partial.sensors)
       ? normalizeSensors(partial.sensors, _state.sensors)
       : normalizeSensors(_state.sensors),
@@ -109,6 +132,11 @@ export function setState(partial) {
 
 export function setAnimationParam(key, value) {
   _state.animation[key] = value;
+  notify();
+}
+
+export function setMediaParam(key, value) {
+  _state.animation.media = { ..._state.animation.media, [key]: value };
   notify();
 }
 

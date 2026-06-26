@@ -77,7 +77,13 @@ export function registerRandomizer() {
         if (ctrl.type === 'range') {
           val = randomStep(ctrl.min, ctrl.max, ctrl.step);
         } else {
-          const opts = ctrl.options ?? [];
+          // Apply optional filter (e.g. exclude "None" and sentinel values)
+          const allOpts = ctrl.options ?? [];
+          const opts = ctrl.randomizeFilter
+            ? allOpts.filter(ctrl.randomizeFilter)
+            : allOpts;
+          // If filtering leaves nothing, skip this control
+          if (opts.length === 0) continue;
           val = opts[Math.floor(Math.random() * opts.length)]?.value;
         }
         if (val !== undefined) ctrl.onChange(val, getState());
