@@ -234,6 +234,13 @@ GitHub Actions builds `dist/` via Vite and deploys with `.github/workflows/deplo
 
 ## Changelog
 
+### 2026-06-27 — Fix BPM derivation; clips span multiple bars
+
+- Fixed `computeGrid` to use a sensible default BPM (120) instead of deriving from clip length
+- Clips now naturally span multiple bars based on their duration, instead of being squeezed into one bar
+- This produces normal metronome tempos (120+ BPM) instead of glacially slow clicks (2–10 BPM)
+- Users can manually set higher BPMs (240, 300) in the transport bar UI, or change the default in code
+
 ### 2026-06-27 — Silent audio unlock on first interaction
 
 - Removed the intrusive "Enable Audio" button from the navbar; audio is now initialized silently on the user's first interaction (click, pointer, or keypress)
