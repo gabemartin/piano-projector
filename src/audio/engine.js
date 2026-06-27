@@ -29,10 +29,17 @@ let reverbWet = null;
 let voices    = [];
 let freqs     = [];
 let _unlocked = false;
+let _unlockAttempted = false;
 
 export function isUnlocked() { return _unlocked; }
 
+/** Returns the shared AudioContext (null until unlockAudio() has been called). */
+export function getAudioContext() { return ctx; }
+
 export function unlockAudio() {
+  if (_unlockAttempted) return;
+  _unlockAttempted = true;
+  
   if (ctx) { ctx.resume(); return; }
   ctx = new AudioContext();
 

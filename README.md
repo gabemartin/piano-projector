@@ -21,7 +21,7 @@ This starts two processes in parallel:
 - **Vite** dev server at `http://localhost:5173` (browser)
 - **PHP** built-in server at `http://localhost:8080` (API, proxied through Vite)
 
-Open `http://localhost:5173` in your browser. Click **Enable Audio** before sound will play (browser autoplay policy).
+Open `http://localhost:5173` in your browser. Audio will be enabled automatically on your first interaction (click or keystroke).
 
 ### Build for production
 
@@ -43,8 +43,17 @@ Browser (Vite SPA)
 ├── bitmap-spin.js      — spins a square image on the canvas (bitmap source)
 ├── video-loop.js       — plays a video letterboxed with optional crossfade (video source)
 ├── Pattern Editor      — floating panel with mini SVG canvas for shape editing
-├── Web Audio API       — oscillator synth
-└── Tailwind/DaisyUI    — UI components
+├── Web Audio API       — oscillator synth + metronome clicks
+├── Tailwind/DaisyUI    — UI components
+├── Bottom bar
+│   ├── src/controls/preset-store.js  — localStorage CRUD + applyPresetData
+│   ├── src/controls/preset-tray.js   — horizontal scroll-snap tray (click=apply, drag=drop to track)
+│   └── src/timeline/
+│       ├── track.js        — drag-drop timeline track, chips, loop stepper, ratio, reorder
+│       ├── player.js       — RAF scheduler: apply each preset for loops×wallTime, loop sequence
+│       ├── metronome.js    — Web Audio lookahead click scheduler, visual beat flash
+│       └── auto-adjust.js — pure math: derive BPM, compute grid, set loops/speed/duration
+└── app-state.js now carries: playbackMode, timeline{items,matchBy}, metronome{enabled,bpm,beatsPerBar,derive}
 
 PHP (built-in server / Apache / Nginx)
 ├── api/clips.php    — REST CRUD for session clips → data/clips/
@@ -198,6 +207,8 @@ Same REST shape as clips. Pattern JSON is stored at `data/patterns/<uuid>/patter
 
 Video and bitmap rendering use Web platform APIs (Canvas2D, HTMLVideoElement) — no additional packages needed.
 
+The bottom preset tray uses native CSS `scroll-snap-type` (Swiper was explicitly avoided). The metronome uses the Web Audio API already present in the project — no new dependency added for either feature.
+
 ---
 
 ## Deployment Notes
@@ -222,6 +233,32 @@ GitHub Actions builds `dist/` via Vite and deploys with `.github/workflows/deplo
 ---
 
 ## Changelog
+
+### 2026-06-27 — Silent audio unlock on first interaction
+
+- Removed the intrusive "Enable Audio" button from the navbar; audio is now initialized silently on the user's first interaction (click, pointer, or keypress)
+- Updated browser autoplay policy handling to request AudioContext permission only once at boot time, with actual unlock deferred to first user action — eliminates repeated permission prompts on page refresh
+- The pause button (⏸) already silences audio via `silenceAll()` — confirmed this is working correctly
+
+### 2026-06-27 — Fix layout overflow and blank stage
+
+- `drawer-content` carries `h-full overflow-hidden` so the flex column never exceeds 100vh
+- Stage wrapper dimensions driven by `updateStageSizing()` — a `ResizeObserver` on `#bottom-bar` + `window resize` computes the largest 3:2 box from actual DOM heights; no hardcoded pixel offsets, adapts automatically when Timeline mode expands the bottom bar
+- Preset tray locked to `flex-nowrap` + `overflow-y:hidden` so it never wraps to a second row
+
+### 2026-06-27 — Bottom preset tray, draggable timeline, metronome
+
+- Moved presets out of the sidebar into a horizontal, scroll-snap **bottom tray** (`src/controls/preset-tray.js`); preset logic extracted from the retired `presets-panel.js` into the shared `src/controls/preset-store.js` module
+- Added a **Freeform / Timeline** mode toggle in the bottom bar header row; Timeline mode reveals the track and transport
+- Created `src/timeline/track.js` — a drag-drop zone that accepts presets from the tray, renders thumbnail chips (with loop stepper, 1/½/¼ ratio selector, and × remove), and supports Pointer-Events-based drag-to-reorder
+- Created `src/timeline/player.js` — a `requestAnimationFrame` scheduler that applies each item's preset for `loops × wallTime` seconds, loops the full sequence, and exposes `play/pause/seek/stop`; integrated with animation/engine.js pause/resume so Space key still works
+- Added a **transport bar**: Play/Pause button, `<input type="range">` scrubber, and position/total display
+- Created `src/timeline/metronome.js` — Web Audio lookahead scheduler (25 ms interval, 100 ms lookahead); accent on beat 1 with visual flash on `#transport-bar`; anchored to the playhead phase
+- Created `src/timeline/auto-adjust.js` — pure math module: `computeGrid` derives BPM from the longest clip or uses manual BPM; `applyAutoAdjust` rewrites items' `loops`, `animSpeed`, and/or `animDuration` so every clip is grid-locked to the metronome bar
+- Added metronome UI to transport: toggle (♩), BPM input (disabled in derive mode), beats-per-bar select (2/3/4/6/8), Match-by Speed/Duration toggle, Match ♩ button
+- Added `playbackMode`, `timeline`, and `metronome` fields to `app-state.js` with deep-merge in `setState`; added `setPlaybackMode`, `setTimelineItems`, `setTimelineMatchBy`, `setMetronomeParam` setters; all fields persist through draft-store automatically
+- Exported `getAudioContext()` from `src/audio/engine.js` for use by the metronome
+- No new npm dependencies added — native CSS scroll-snap used instead of Swiper; Web Audio API used for metronome
 
 ### 2026-06-26 — Remove unload confirmation prompt
 
@@ -376,6 +413,12 @@ GitHub Actions builds `dist/` via Vite and deploys with `.github/workflows/deplo
 - Changed luminance calculation from average-over-box to **peak pixel** — correctly detects thin strokes (1-2px wide) that would otherwise average well below any useful threshold
 - Fixed DaisyUI v5 CSS variable: `--a` → `--color-accent` for sensor active glow
 - Sensor dot active state (teal glow) now visually confirms luminance detection in real time
+
+### 2026-06-27 — Fix btnPlay initialization error
+
+- Moved `const btnPlay`, `const scrubber`, and `const posDisplay` declarations above `applyModeUi` in `src/main.js`
+- These were referenced via `updateTransportUi` (called inside `applyModeUi` at boot) before their `const` declaration executed, causing a JavaScript temporal dead zone crash on every boot
+- `updateTransportUi` is a hoisted function declaration that closes over `btnPlay`; moving the declaration earlier resolves the TDZ without restructuring the rest of the transport wiring
 
 ### 2026-06-25 — Initial scaffold
 

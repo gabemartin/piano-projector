@@ -20,7 +20,22 @@ import { unlockAudio, silenceAll } from '../audio/engine.js';
 import { togglePause, isPaused } from '../animation/engine.js';
 import { toggleEditorPanel } from '../editor/editor-panel.js';
 
+const ICON_SAVE_PRESET = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`;
+
 let _showToast;
+
+/** Resize the stage wrapper to the largest 3:2 box that fits the available area. */
+export function updateStageSizing() {
+  const wrapper = document.getElementById('stage-wrapper');
+  const bottomBar = document.getElementById('bottom-bar');
+  const navbar = document.querySelector('nav.navbar');
+  if (!wrapper) return;
+  const navH = navbar ? navbar.offsetHeight : 48;
+  const barH = bottomBar ? bottomBar.offsetHeight : 88;
+  const availH = window.innerHeight - navH - barH - 32; // 32px for p-4 stage padding
+  const maxW = Math.min(availH * 1.5, 1200);
+  wrapper.style.width = `min(100%, ${maxW}px)`;
+}
 
 export function buildLayout(appEl) {
   appEl.innerHTML = `
@@ -29,7 +44,7 @@ export function buildLayout(appEl) {
       <input id="drawer-toggle" type="checkbox" class="drawer-toggle" />
 
       <!-- Page content -->
-      <div class="drawer-content flex flex-col">
+      <div class="drawer-content flex flex-col h-full overflow-hidden">
 
         <!-- Navbar -->
         <nav class="navbar bg-base-200 shadow-sm min-h-12 px-4 gap-3 flex-shrink-0" style="min-height:48px">
@@ -72,22 +87,76 @@ export function buildLayout(appEl) {
             <button id="btn-pause" class="btn btn-sm btn-ghost" title="Pause / Resume (Space)">
               ⏸
             </button>
-            <button id="btn-audio" class="btn btn-sm btn-accent">
-              Enable Audio
-            </button>
           </div>
         </nav>
 
         <!-- Stage area -->
         <div class="flex-1 flex items-center justify-center p-4 min-h-0">
-          <div id="stage-wrapper" class="stage-wrapper relative rounded overflow-hidden shadow-xl"
-            style="width:min(100%, calc((100vh - 80px) * 3/2)); max-width:1200px">
+          <div id="stage-wrapper" class="stage-wrapper relative rounded overflow-hidden shadow-xl">
             <!-- Two.js mounts here -->
             <div id="canvas-container" class="w-full h-full absolute inset-0"></div>
             <!-- Sensor dots mount here (absolutely positioned over canvas) -->
             <div id="sensor-overlay" class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden"></div>
           </div>
         </div>
+
+        <!-- Bottom bar: preset tray + timeline -->
+        <div id="bottom-bar" class="flex-shrink-0 bg-base-200 border-t border-base-300">
+
+          <!-- Header row: mode toggle + save preset -->
+          <div class="flex items-center justify-between px-3 py-1 gap-2 border-b border-base-300/40">
+            <div class="join">
+              <button id="btn-mode-freeform" class="btn btn-xs join-item btn-primary" data-mode="freeform">Freeform</button>
+              <button id="btn-mode-timeline" class="btn btn-xs join-item btn-ghost" data-mode="timeline">Timeline</button>
+            </div>
+            <button id="btn-save-preset" class="btn btn-xs btn-success gap-1" title="Save current state as preset">
+              ${ICON_SAVE_PRESET} Save
+            </button>
+          </div>
+
+          <!-- Preset tray row (always visible) -->
+          <div id="preset-tray" class="min-h-[52px]"></div>
+
+          <!-- Timeline rows (hidden in freeform mode) -->
+          <div id="timeline-rows" class="hidden border-t border-base-300/40">
+
+            <!-- Timeline track -->
+            <div id="timeline-track" class="px-2 py-1 min-h-[88px]"></div>
+
+            <!-- Transport + metronome row -->
+            <div id="transport-bar" class="flex items-center gap-1.5 px-3 py-1.5 border-t border-base-300/30 flex-wrap">
+              <button id="btn-transport-play" class="btn btn-xs btn-circle btn-ghost" title="Play / Pause">▶</button>
+              <input id="transport-scrubber" type="range" min="0" max="100" value="0"
+                class="range range-xs flex-1 min-w-[80px]" step="0.01" />
+              <span id="transport-position" class="text-xs opacity-50 tabular-nums w-24 text-right">0:00 / 0:00</span>
+
+              <div class="w-px h-4 bg-base-content/20 mx-0.5"></div>
+
+              <button id="btn-metronome-toggle" class="btn btn-xs btn-ghost" title="Toggle metronome">♩</button>
+              <input id="metronome-bpm" type="number" min="20" max="300" value="120"
+                class="input input-xs w-14 text-center" title="BPM" />
+              <span class="text-xs opacity-40">BPM</span>
+              <select id="metronome-beats" class="select select-xs w-14" title="Beats per bar">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="6">6</option>
+                <option value="8">8</option>
+              </select>
+              <span class="text-xs opacity-40">beat</span>
+
+              <div class="w-px h-4 bg-base-content/20 mx-0.5"></div>
+
+              <div class="join" title="Match animation loops to metronome by adjusting:">
+                <button id="btn-matchby-speed"    class="btn btn-xs join-item btn-primary" data-matchby="speed">Speed</button>
+                <button id="btn-matchby-duration" class="btn btn-xs join-item btn-ghost"   data-matchby="duration">Duration</button>
+              </div>
+              <button id="btn-auto-adjust" class="btn btn-xs btn-accent" title="Align all clips to the metronome grid">Match ♩</button>
+            </div>
+
+          </div><!-- /timeline-rows -->
+
+        </div><!-- /bottom-bar -->
 
       </div><!-- /drawer-content -->
 
@@ -98,7 +167,6 @@ export function buildLayout(appEl) {
           <div class="text-lg font-bold mb-4 text-accent">Controls</div>
           <div id="audio-panel"></div>
           <div id="control-panel"></div>
-          <div id="presets-panel"></div>
         </aside>
       </div>
 
@@ -123,17 +191,27 @@ export function buildLayout(appEl) {
 
   _showToast = showToast;
   wireClipActions();
-  wireAudioButton();
   wirePauseButton();
   wireEditorButton();
+  setupAudioUnlock();
   refreshClipList();
+
+  // Keep stage sized correctly whenever the bottom bar height changes or window resizes.
+  requestAnimationFrame(updateStageSizing);
+  window.addEventListener('resize', updateStageSizing);
+  const bottomBar = appEl.querySelector('#bottom-bar');
+  if (bottomBar) {
+    new ResizeObserver(updateStageSizing).observe(bottomBar);
+  }
 
   return {
     canvasContainer: appEl.querySelector('#canvas-container'),
     sensorOverlay:   appEl.querySelector('#sensor-overlay'),
     audioPanel:      appEl.querySelector('#audio-panel'),
     controlPanel:    appEl.querySelector('#control-panel'),
-    presetsPanel:    appEl.querySelector('#presets-panel'),
+    presetTray:      appEl.querySelector('#preset-tray'),
+    timelineTrack:   appEl.querySelector('#timeline-track'),
+    transportBar:    appEl.querySelector('#transport-bar'),
     showToast,
   };
 }
@@ -243,16 +321,21 @@ async function refreshClipList() {
   }
 }
 
-// ── Audio unlock button ───────────────────────────────────────────────────────
+// ── Silent audio unlock on first interaction ──────────────────────────────────
 
-function wireAudioButton() {
-  const btn = document.getElementById('btn-audio');
-  btn?.addEventListener('click', () => {
+function setupAudioUnlock() {
+  let unlocked = false;
+
+  const unlock = () => {
+    if (unlocked) return;
+    unlocked = true;
     unlockAudio();
-    btn.textContent = 'Audio On';
-    btn.classList.replace('btn-accent', 'btn-success');
-    btn.disabled = true;
-  });
+  };
+
+  // Unlock on any user interaction
+  document.addEventListener('pointerdown', unlock, { once: true, capture: true });
+  document.addEventListener('keydown', unlock, { once: true, capture: true });
+  document.addEventListener('click', unlock, { once: true, capture: true });
 }
 
 function wirePauseButton() {
