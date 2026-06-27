@@ -234,6 +234,16 @@ GitHub Actions builds `dist/` via Vite and deploys with `.github/workflows/deplo
 
 ## Changelog
 
+### 2026-06-27 — Overhaul timeline track UX with visual playback feedback
+
+- **Replaced emoji pause button with proper icons** — The pause button now uses a play/pause icon from the icon library instead of emoji
+- **Current playing track is clearly highlighted** — Shows cyan "▶ NOW PLAYING" label above the active track with a pulsing animation
+- **Progress bar on active track** — A cyan progress bar at the bottom of each track shows how far along the clip playback is (0–100%)
+- **Track highlighting** — Active tracks get a cyan 3px border to clearly indicate which one is playing
+- **Real-time updates** — Timeline re-renders every frame during playback for smooth visual feedback
+- **Better track sizing** — Tracks now have a minimum width (140px) so they're easier to see and interact with
+- **Smooth animations** — Transitions and pulsing effects make the playback state obvious
+
 ### 2026-06-27 — Fix BPM derivation; clips span multiple bars
 
 - Fixed `computeGrid` to use a sensible default BPM (120) instead of deriving from clip length
