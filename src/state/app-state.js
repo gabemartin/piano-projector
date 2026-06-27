@@ -64,11 +64,30 @@ function createDefaultMedia() {
   };
 }
 
+function createDefaultTimeline() {
+  return {
+    items:   [],    // [{ id, presetId, loops, ratio, animSpeed?, animDuration? }]
+    matchBy: 'speed', // 'speed' | 'duration'
+  };
+}
+
+function createDefaultMetronome() {
+  return {
+    enabled:     false,
+    bpm:         120,
+    beatsPerBar: 4,
+    derive:      true, // true = derive BPM from longest clip
+  };
+}
+
 function createDefaultState() {
   return {
     clipId:         null,
     clipName:       'untitled',
     patternSchema:  null,
+    playbackMode:   'freeform',  // 'freeform' | 'timeline'
+    timeline:       createDefaultTimeline(),
+    metronome:      createDefaultMetronome(),
     animation: {
       speed:    1,
       duration: 4,
@@ -117,6 +136,13 @@ export function setState(partial) {
   _state = {
     ..._state,
     ...partial,
+    playbackMode: partial.playbackMode ?? _state.playbackMode,
+    timeline: partial.timeline != null
+      ? { ..._state.timeline, ...partial.timeline }
+      : _state.timeline,
+    metronome: partial.metronome != null
+      ? { ..._state.metronome, ...partial.metronome }
+      : _state.metronome,
     animation: {
       ..._state.animation,
       ...incomingAnim,
@@ -200,6 +226,26 @@ export function setClipMeta(id, name) {
 
 export function setPatternSchema(schema) {
   _state.patternSchema = schema;
+  notify();
+}
+
+export function setPlaybackMode(mode) {
+  _state.playbackMode = mode;
+  notify();
+}
+
+export function setTimelineItems(items) {
+  _state.timeline = { ..._state.timeline, items };
+  notify();
+}
+
+export function setTimelineMatchBy(matchBy) {
+  _state.timeline = { ..._state.timeline, matchBy };
+  notify();
+}
+
+export function setMetronomeParam(key, value) {
+  _state.metronome = { ..._state.metronome, [key]: value };
   notify();
 }
 

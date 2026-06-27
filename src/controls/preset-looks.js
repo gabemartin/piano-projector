@@ -29,6 +29,9 @@ const ICONS = {
   smile:    '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',
   wave:     '<path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/>',
   flower:   '<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>',
+  play:     '<polygon points="5 3 19 12 5 21 5 3"/>',
+  pause:    '<rect x="6" y="4" width="3" height="16"/><rect x="15" y="4" width="3" height="16"/>',
+  stop:     '<rect x="6" y="6" width="12" height="12"/>',
 };
 
 const ICON_KEYS = Object.keys(ICONS);
@@ -75,6 +78,11 @@ export function ensurePresetLook(preset) {
 export function iconSvg(iconKey, size = 22) {
   const path = ICONS[iconKey] ?? ICONS.star;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+
+export function playPauseIcon(isPlaying, size = 22) {
+  const iconKey = isPlaying ? 'pause' : 'play';
+  return iconSvg(iconKey, size);
 }
 
 export function shapeRadius(shape) {

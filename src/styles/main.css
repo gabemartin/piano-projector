@@ -124,4 +124,128 @@
   .placement-mode {
     cursor: crosshair;
   }
+
+  /* ── Bottom bar / Preset tray ─────────────────────────────────────────────── */
+
+  .preset-tray-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+  }
+  .preset-tray-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Timeline track chips ─────────────────────────────────────────────────── */
+
+  .timeline-chips-row::-webkit-scrollbar { display: none; }
+
+  .timeline-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 4px 4px;
+    min-width: 68px;
+    max-width: 80px;
+    position: relative;
+    user-select: none;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    transition: transform 0.07s ease, box-shadow 0.07s ease, border-color 0.2s ease;
+  }
+
+  .timeline-chip.chip-dragging {
+    opacity: 0.75;
+    z-index: 10;
+    cursor: grabbing;
+  }
+
+  .timeline-chip.chip-drop-target {
+    outline: 2px dashed rgba(255, 255, 255, 0.5);
+    outline-offset: 2px;
+  }
+
+  .timeline-chip.missing {
+    background: oklch(var(--b3)) !important;
+    border-style: dashed;
+    opacity: 0.5;
+    min-width: 60px;
+  }
+
+  /* Now playing indicator */
+  @keyframes pulse-cyan {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  
+  .timeline-chip[style*="border:3px"] {
+    animation: pulse-cyan 2s ease-in-out infinite;
+  }
+
+  .chip-icon {
+    pointer-events: none;
+  }
+
+  .chip-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+  }
+
+  .chip-remove-btn {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 12px;
+    line-height: 1;
+    background: rgba(0, 0, 0, 0.3);
+    border: none;
+    border-radius: 50%;
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+
+  .timeline-chip:hover .chip-remove-btn {
+    opacity: 1;
+  }
+
+  .track-empty-hint {
+    font-size: 0.75rem;
+    opacity: 0.3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 68px;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+  }
+
+  .track-dragover {
+    background: oklch(from var(--color-accent) l c h / 0.08);
+    outline: 2px dashed oklch(from var(--color-accent) l c h / 0.5);
+    outline-offset: -2px;
+  }
+
+  /* ── Transport bar ─────────────────────────────────────────────────────────── */
+
+  #transport-bar {
+    min-height: 36px;
+  }
+
+  /* Beat flash on the transport bar border */
+  #transport-bar.metronome-flash {
+    border-top-color: oklch(from var(--color-accent) l c h / 0.8) !important;
+    transition: border-top-color 0s;
+  }
+  #transport-bar:not(.metronome-flash) {
+    transition: border-top-color 0.12s ease;
+  }
 }

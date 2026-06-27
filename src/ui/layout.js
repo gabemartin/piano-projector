@@ -125,7 +125,7 @@ export function buildLayout(appEl) {
 
             <!-- Transport + metronome row -->
             <div id="transport-bar" class="flex items-center gap-1.5 px-3 py-1.5 border-t border-base-300/30 flex-wrap">
-              <button id="btn-transport-play" class="btn btn-xs btn-circle btn-ghost" title="Play / Pause">▶</button>
+              <button id="btn-transport-play" class="btn btn-xs btn-circle btn-ghost" title="Play / Pause"></button>
               <input id="transport-scrubber" type="range" min="0" max="100" value="0"
                 class="range range-xs flex-1 min-w-[80px]" step="0.01" />
               <span id="transport-position" class="text-xs opacity-50 tabular-nums w-24 text-right">0:00 / 0:00</span>
