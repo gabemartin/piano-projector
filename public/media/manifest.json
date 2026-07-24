@@ -11,7 +11,15 @@
     {
       "label": "Spokes",
       "file": "spokes.jpg"
-    }
+    },
+    {
+      "label": "Dolly",
+      "file": "dolly.png"
+    },
+    {
+      "label": "Blob",
+      "file": "blob.png"
+    } 
   ],
   "videos": [
     {
@@ -21,6 +29,10 @@
     {
       "label": "Geo",
       "file": "geo.mp4"
-    }
+    },
+    {
+      "label": "Parrot",
+      "file": "parrot.mp4"
+    } 
   ]
 }

@@ -10,6 +10,7 @@ import {
   normalizeSensorAudio,
   normalizeGlobalReverb,
   snapshotSensorAudio,
+  DETERMINISTIC_SENSOR_PROFILES,
 } from '../audio/sensor-params.js';
 
 const DEFAULT_SENSORS = Array.from({ length: 12 }, (_, i) => ({
@@ -17,7 +18,7 @@ const DEFAULT_SENSORS = Array.from({ length: 12 }, (_, i) => ({
   x: (0.15 + (i % 4) * 0.23),
   y: (0.2  + Math.floor(i / 4) * 0.3),
   placed: true,
-  ...SENSOR_AUDIO_DEFAULTS,
+  ...normalizeSensorAudio(DETERMINISTIC_SENSOR_PROFILES[i] ?? {}),
 }));
 
 /** Coerce any persisted sensor payload into a full 12-sensor array. */
@@ -82,12 +83,14 @@ function createDefaultMetronome() {
 
 function createDefaultState() {
   return {
-    clipId:         null,
-    clipName:       'untitled',
-    patternSchema:  null,
-    playbackMode:   'freeform',  // 'freeform' | 'timeline'
-    timeline:       createDefaultTimeline(),
-    metronome:      createDefaultMetronome(),
+    clipId:          null,
+    clipName:        'untitled',
+    patternSchema:   null,
+    playbackMode:    'freeform',  // 'freeform' | 'timeline'
+    patternEditMode: 'play',      // 'play' | 'arrange'
+    selectedSensorId: null,
+    timeline:        createDefaultTimeline(),
+    metronome:       createDefaultMetronome(),
     animation: {
       speed:    1,
       duration: 4,
@@ -100,15 +103,16 @@ function createDefaultState() {
   };
 }
 
-let _state    = createDefaultState();
-let _onChange = null;
+let _state     = createDefaultState();
+const _listeners = new Set();
 
 export function onStateChange(fn) {
-  _onChange = fn;
+  _listeners.add(fn);
+  return () => _listeners.delete(fn);
 }
 
 function notify() {
-  _onChange?.(_state);
+  for (const fn of _listeners) fn(_state);
 }
 
 export function getState() {
@@ -251,5 +255,32 @@ export function setMetronomeParam(key, value) {
 
 export function resetState() {
   _state = createDefaultState();
+  notify();
+}
+
+/** Set which sensor is focused in the sound sidebar. */
+export function setSelectedSensorId(id) {
+  _state.selectedSensorId = id;
+  notify();
+}
+
+/** Toggle pattern arrange vs play mode. */
+export function setPatternEditMode(mode) {
+  _state.patternEditMode = mode;
+  notify();
+}
+
+/**
+ * Reset all 12 sensors to the deterministic profiles (placed: false).
+ * Called by the Reset button so each consecutive sound is predictable.
+ */
+export function resetSensorsDeterministic() {
+  _state.sensors = Array.from({ length: 12 }, (_, i) => ({
+    id: i,
+    x: DEFAULT_SENSORS[i]?.x ?? 0.5,
+    y: DEFAULT_SENSORS[i]?.y ?? 0.5,
+    placed: false,
+    ...normalizeSensorAudio(DETERMINISTIC_SENSOR_PROFILES[i] ?? {}),
+  }));
   notify();
 }

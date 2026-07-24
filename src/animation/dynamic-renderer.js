@@ -42,6 +42,7 @@ function buildShape(def, scale, parent, offsetX = 0, offsetY = 0) {
   const add = parent ? parent.add.bind(parent) : s => two.add(s);
   const ox = offsetX;
   const oy = offsetY;
+  const rotRad = def.rotation ? (def.rotation * Math.PI) / 180 : 0;
 
   switch (def.type) {
     case 'line': {
@@ -50,6 +51,7 @@ function buildShape(def, scale, parent, offsetX = 0, offsetY = 0) {
         def.x2 * scale + ox, def.y2 * scale + oy,
       );
       applyStroke(line, def.stroke, def.strokeWidth, def.opacity);
+      if (rotRad) line.rotation = rotRad;
       add(line);
       return line;
     }
@@ -57,6 +59,7 @@ function buildShape(def, scale, parent, offsetX = 0, offsetY = 0) {
       const circle = two.makeCircle(def.cx * scale + ox, def.cy * scale + oy, def.r * scale);
       applyStroke(circle, def.stroke, def.strokeWidth, def.opacity);
       circle.fill = def.fill ?? 'none';
+      if (rotRad) circle.rotation = rotRad;
       add(circle);
       return circle;
     }
@@ -69,6 +72,7 @@ function buildShape(def, scale, parent, offsetX = 0, offsetY = 0) {
       );
       applyStroke(rect, def.stroke, def.strokeWidth, def.opacity);
       rect.fill = def.fill ?? 'none';
+      if (rotRad) rect.rotation = rotRad;
       add(rect);
       return rect;
     }
@@ -80,6 +84,7 @@ function buildShape(def, scale, parent, offsetX = 0, offsetY = 0) {
       );
       applyStroke(arc, def.stroke, def.strokeWidth, def.opacity);
       arc.fill = 'none';
+      if (rotRad) arc.rotation = rotRad;
       add(arc);
       return arc;
     }

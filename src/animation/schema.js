@@ -8,21 +8,25 @@ export const SHAPE_DEFAULTS = {
     type: 'line', onTurntable: true,
     x1: 0, y1: 0, x2: 1, y2: 0,
     stroke: '#fff', strokeWidth: 1.5, opacity: 1,
+    rotation: 0, tiltDeg: 0,
   },
   circle: {
     type: 'circle', onTurntable: true,
     cx: 0, cy: 0, r: 0.15,
     stroke: '#fff', fill: 'none', strokeWidth: 2, opacity: 1,
+    rotation: 0,
   },
   rect: {
     type: 'rect', onTurntable: true,
     x: -0.5, y: -0.5, w: 1, h: 1,
     stroke: '#fff', fill: 'none', strokeWidth: 1.5, opacity: 1,
+    rotation: 0,
   },
   arc: {
     type: 'arc', onTurntable: true,
     cx: 0, cy: 0, r: 0.5, startAngle: 0, endAngle: 180,
     stroke: '#fff', strokeWidth: 2, opacity: 1,
+    rotation: 0,
   },
 };
 

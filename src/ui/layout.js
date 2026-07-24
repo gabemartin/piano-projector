@@ -47,7 +47,7 @@ export function buildLayout(appEl) {
       <div class="drawer-content flex flex-col h-full overflow-hidden">
 
         <!-- Navbar -->
-        <nav class="navbar bg-base-200 shadow-sm min-h-12 px-4 gap-3 flex-shrink-0" style="min-height:48px">
+        <nav class="navbar bg-base-200 shadow-sm min-h-12 px-4 gap-3 shrink-0" style="min-height:48px">
           <label for="drawer-toggle" class="btn btn-ghost btn-sm drawer-button lg:hidden">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -101,7 +101,7 @@ export function buildLayout(appEl) {
         </div>
 
         <!-- Bottom bar: preset tray + timeline -->
-        <div id="bottom-bar" class="flex-shrink-0 bg-base-200 border-t border-base-300">
+        <div id="bottom-bar" class="shrink-0 bg-base-200 border-t border-base-300">
 
           <!-- Header row: mode toggle + save preset -->
           <div class="flex items-center justify-between px-3 py-1 gap-2 border-b border-base-300/40">
@@ -163,10 +163,12 @@ export function buildLayout(appEl) {
       <!-- Sidebar -->
       <div class="drawer-side z-40">
         <label for="drawer-toggle" class="drawer-overlay"></label>
-        <aside class="bg-base-200 w-64 min-h-full p-4 overflow-y-auto">
+        <aside class="bg-base-200 w-72 min-h-full p-4 overflow-y-auto">
           <div class="text-lg font-bold mb-4 text-accent">Controls</div>
+          <div id="sound-panel"></div>
           <div id="audio-panel"></div>
           <div id="control-panel"></div>
+          <div id="satellite-panel"></div>
         </aside>
       </div>
 
@@ -209,6 +211,8 @@ export function buildLayout(appEl) {
     sensorOverlay:   appEl.querySelector('#sensor-overlay'),
     audioPanel:      appEl.querySelector('#audio-panel'),
     controlPanel:    appEl.querySelector('#control-panel'),
+    soundPanel:      appEl.querySelector('#sound-panel'),
+    satellitePanel:  appEl.querySelector('#satellite-panel'),
     presetTray:      appEl.querySelector('#preset-tray'),
     timelineTrack:   appEl.querySelector('#timeline-track'),
     transportBar:    appEl.querySelector('#transport-bar'),
@@ -218,14 +222,18 @@ export function buildLayout(appEl) {
 
 // ── Clip actions ──────────────────────────────────────────────────────────────
 
+function syncClipNameFromInput() {
+  const nameInput = document.getElementById('clip-name');
+  if (nameInput) getState().clipName = nameInput.value.trim() || 'untitled';
+}
+
 function wireClipActions() {
   const nameInput = document.getElementById('clip-name');
-  nameInput?.addEventListener('change', () => {
-    getState().clipName = nameInput.value;
-  });
+  nameInput?.addEventListener('change', syncClipNameFromInput);
 
   document.getElementById('btn-save')?.addEventListener('click', async () => {
     try {
+      syncClipNameFromInput();
       const data = await saveClip();
       showToast(`Saved: ${data.name}`, 'success');
       refreshClipList();
@@ -235,6 +243,7 @@ function wireClipActions() {
   });
 
   document.getElementById('btn-save-as')?.addEventListener('click', async () => {
+    syncClipNameFromInput();
     const name = prompt('Clip name:', getState().clipName);
     if (!name) return;
     try {

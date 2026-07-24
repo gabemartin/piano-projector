@@ -4,17 +4,12 @@
  */
 
 const DRAFT_KEY    = 'piano-projector:draft:v1';
-const DEBOUNCE_MS  = 300;
+export const DRAFT_DEBOUNCE_MS = 300;
 
-let _timer = null;
 let _lastSavedClipId = null;
 
-export function initDraftStore(onStateChange, setState, showToast) {
-  // Wire up to state changes with debounce
-  onStateChange(state => {
-    clearTimeout(_timer);
-    _timer = setTimeout(() => saveDraft(state), DEBOUNCE_MS);
-  });
+export function initDraftStore() {
+  // Draft persistence is wired in main.js via onStateChange.
 }
 
 export function saveDraft(state) {

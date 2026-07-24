@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently --names \"vite,php\" --prefix-colors \"cyan,yellow\" \"vite\" \"npm run dev:php\"",
+    "dev": "concurrently --names \"vite,php\" --prefix-colors \"cyan,yellow\" \"vite --host\" \"npm run dev:php\"",
     "dev:php": "php -S localhost:8080 -t . router.php",
     "build": "vite build",
     "preview": "vite preview"

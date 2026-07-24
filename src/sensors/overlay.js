@@ -5,7 +5,8 @@
  * to place sensors one at a time (Sensor 1, then 2, … 12).
  */
 
-import { getState, setSensorPosition, placeSensor, clearAllSensors as clearSensorState } from '../state/app-state.js';
+import { getState, setSensorPosition, placeSensor, resetSensorsDeterministic, setSelectedSensorId } from '../state/app-state.js';
+import { SENSOR_DOT_COLORS } from '../audio/sensor-params.js';
 import { showMenu, hideMenu, updateMenuPosition } from './dot-controls.js';
 import { silenceAll } from '../audio/engine.js';
 
@@ -16,6 +17,10 @@ let containerEl    = null;
 let dots           = [];
 let selectedId     = null;
 let placementMode  = false;
+
+// Per-sensor active state read by the sound panel level meters.
+const _activeMap = new Array(12).fill(false);
+export function getSensorActive(id) { return _activeMap[id] ?? false; }
 
 export function initOverlay(el) {
   containerEl = el;
@@ -38,6 +43,7 @@ export function initOverlay(el) {
 
 export function setDotActive(id, active) {
   const dot = dots[id];
+  _activeMap[id] = active;
   if (!dot) return;
   dot.el.classList.toggle('active', active);
 }
@@ -50,11 +56,11 @@ export function syncFromState() {
   rebuildFromState();
 }
 
-/** Remove all dots from the stage and enter tap-to-place mode. */
+/** Remove all dots from the stage, reset sensors to deterministic profiles, and enter tap-to-place mode. */
 export function resetAllSensors() {
   deselectAll();
   silenceAll();
-  clearSensorState();
+  resetSensorsDeterministic();
   rebuildFromState();
 }
 
@@ -91,6 +97,7 @@ function selectDot(id) {
   selectedId = id;
   dots[id].el.classList.add('selected');
   showMenu(id, dots[id].el);
+  setSelectedSensorId(id);
 }
 
 function deselectAll() {
@@ -99,6 +106,7 @@ function deselectAll() {
   }
   selectedId = null;
   hideMenu();
+  setSelectedSensorId(null);
 }
 
 // ── Placement mode ────────────────────────────────────────────────────────────
@@ -144,16 +152,20 @@ function placeNextSensorAt(clientX, clientY) {
 // ── Internal ──────────────────────────────────────────────────────────────────
 
 function createDot(id, nx, ny) {
+  const color = SENSOR_DOT_COLORS[id] ?? 'var(--color-accent)';
   const el = document.createElement('div');
-  el.className = 'sensor-dot absolute rounded-full border-2 border-accent cursor-grab z-10';
+  el.className = 'sensor-dot absolute rounded-full border-2 cursor-grab z-10';
   el.style.width   = `${DOT_SIZE}px`;
   el.style.height  = `${DOT_SIZE}px`;
-  el.style.background = 'oklch(from var(--color-accent) l c h / 0.2)';
+  el.style.borderColor = color;
+  el.style.background  = `${color}33`; // 20% alpha
+  el.style.setProperty('--sensor-color', color);
   el.dataset.id = id;
   el.title      = `Sensor ${id + 1}`;
 
   const label = document.createElement('span');
-  label.className   = 'absolute inset-0 flex items-center justify-center text-[8px] font-bold text-accent leading-none pointer-events-none';
+  label.className   = 'absolute inset-0 flex items-center justify-center text-[8px] font-bold leading-none pointer-events-none';
+  label.style.color = color;
   label.textContent = id + 1;
   el.appendChild(label);
 

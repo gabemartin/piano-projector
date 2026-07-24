@@ -11,7 +11,7 @@
  */
 
 import { buildLayout } from './ui/layout.js';
-import { initEngine, loadActivePattern, reloadFromState } from './animation/engine.js';
+import { initEngine, loadActivePattern, reloadFromState, pauseAnimation, resumeAnimation } from './animation/engine.js';
 import { initOverlay, syncFromState } from './sensors/overlay.js';
 import { initSampler } from './sensors/sampler.js';
 import { initDotControls } from './sensors/dot-controls.js';
@@ -25,8 +25,10 @@ import { registerPatternControls } from './controls/pattern-controls.js';
 import { registerSourceControls } from './controls/source-controls.js';
 import { initAudioPanel, syncAudioPanel } from './controls/audio-panel.js';
 import { initEditorPanel } from './editor/editor-panel.js';
+import { initSoundPanel } from './controls/sound-panel.js';
+import { initSatellitePanel } from './controls/satellite-panel.js';
 import { getState, setState, onStateChange, setPlaybackMode, setTimelineItems, setTimelineMatchBy, setMetronomeParam } from './state/app-state.js';
-import { initDraftStore, loadDraft, saveDraft } from './state/draft-store.js';
+import { initDraftStore, loadDraft, saveDraft, DRAFT_DEBOUNCE_MS } from './state/draft-store.js';
 import { initPresetTray, renderPresetTray } from './controls/preset-tray.js';
 import { saveCurrentPreset, loadPresets } from './controls/preset-store.js';
 import { initTrack, renderTrack } from './timeline/track.js';
@@ -34,6 +36,7 @@ import { initPlayer, play, pause, stop, seek, getPlaybackPosition, isPlaying } f
 import { initMetronome, startMetronome, stopMetronome, setMetronomeParams } from './timeline/metronome.js';
 import { applyAutoAdjust, computeGrid } from './timeline/auto-adjust.js';
 import { playPauseIcon } from './controls/preset-looks.js';
+import { silenceAll } from './audio/engine.js';
 
 async function boot() {
   const appEl = document.getElementById('app');
@@ -44,6 +47,8 @@ async function boot() {
     sensorOverlay,
     audioPanel,
     controlPanel,
+    soundPanel,
+    satellitePanel,
     presetTray,
     timelineTrack,
     transportBar,
@@ -73,9 +78,25 @@ async function boot() {
   registerSensorReset();
   registerPatternControls();
   registerSourceControls();
+
+  // 5a. Sound panel (sidebar, sound workspace)
+  const _handleSavePreset = () => {
+    try {
+      saveCurrentPreset();
+      renderPresetTray();
+      showToast('Preset saved', 'success');
+    } catch (e) {
+      showToast(e.message ?? 'Preset save failed', 'error');
+    }
+  };
+  initSoundPanel(soundPanel, { onSave: _handleSavePreset });
+
   initAudioPanel(audioPanel);
   initPanel(controlPanel);
   initEditorPanel(appEl, showToast);
+
+  // 5b. Satellite/arrange panel (sidebar, shown in arrange mode)
+  initSatellitePanel(satellitePanel);
 
   // 6a. Per-dot context menu
   initDotControls();
@@ -83,12 +104,8 @@ async function boot() {
   // 6b. Bottom bar — preset tray
   initPresetTray(presetTray);
 
-  // Wire "Save" preset button
-  document.getElementById('btn-save-preset')?.addEventListener('click', () => {
-    saveCurrentPreset();
-    renderPresetTray();
-    showToast('Preset saved', 'success');
-  });
+  // Wire "Save" preset button (bottom bar — kept as secondary trigger)
+  document.getElementById('btn-save-preset')?.addEventListener('click', _handleSavePreset);
 
   // 6c. Bottom bar — timeline track
   initTrack(timelineTrack);
@@ -274,15 +291,35 @@ async function boot() {
   });
 
   // 7. Wire draft-store
-  initDraftStore(onStateChange, setState, showToast);
+  initDraftStore();
+  let _draftTimer = null;
   let schemaRef = state.patternSchema;
+  let _prevEditMode = 'play';
   onStateChange(s => {
-    saveDraft(s);
+    clearTimeout(_draftTimer);
+    _draftTimer = setTimeout(() => saveDraft(s), DRAFT_DEBOUNCE_MS);
     if (s.patternSchema !== schemaRef) {
       schemaRef = s.patternSchema;
       reloadFromState(s);
     }
     syncAudioPanel();
+
+    // Handle arrange ↔ play mode transitions
+    const mode = s.patternEditMode ?? 'play';
+    if (mode !== _prevEditMode) {
+      _prevEditMode = mode;
+      if (mode === 'arrange') {
+        pauseAnimation();
+        silenceAll();
+        // Freeze sensor overlay — no accidental triggering while arranging
+        sensorOverlay.style.pointerEvents = 'none';
+        sensorOverlay.style.opacity = '0.25';
+      } else {
+        resumeAnimation();
+        sensorOverlay.style.pointerEvents = 'auto';
+        sensorOverlay.style.opacity = '1';
+      }
+    }
   });
 }
 

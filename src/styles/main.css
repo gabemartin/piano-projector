@@ -7,8 +7,8 @@
     transition: box-shadow 0.1s ease, background-color 0.1s ease, border-color 0.1s ease;
   }
   .sensor-dot.active {
-    background-color: oklch(from var(--color-accent) l c h / 0.6) !important;
-    box-shadow: 0 0 10px 4px var(--color-accent);
+    background-color: color-mix(in srgb, var(--sensor-color, var(--color-accent)) 60%, transparent) !important;
+    box-shadow: 0 0 10px 4px var(--sensor-color, var(--color-accent));
   }
   .sensor-dot.selected {
     border-color: white;
@@ -16,7 +16,7 @@
     box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
   }
   .sensor-dot.selected.active {
-    box-shadow: 0 0 10px 4px var(--color-accent), 0 0 0 2px rgba(255,255,255,0.4);
+    box-shadow: 0 0 10px 4px var(--sensor-color, var(--color-accent)), 0 0 0 2px rgba(255,255,255,0.4);
   }
 
   /* Prevent text selection during drag */
@@ -123,6 +123,32 @@
   /* Placement mode — crosshair cursor while placing sensors after Reset */
   .placement-mode {
     cursor: crosshair;
+  }
+
+  /* ── Sound sidebar ────────────────────────────────────────────────────────── */
+
+  .sound-sensor-row {
+    transition: background 0.1s;
+  }
+  .sound-sensor-row:hover {
+    background: oklch(from var(--color-base-content) l c h / 0.06);
+  }
+  .sound-sensor-row--selected {
+    background: oklch(from var(--color-base-content) l c h / 0.10);
+    border-radius: 0.375rem;
+  }
+  .sound-level-bar {
+    transition: width 0.08s linear, opacity 0.08s linear;
+  }
+  .sound-detail-panel {
+    border-top: 1px solid oklch(var(--b3));
+    padding-top: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  /* ── Arrange mode overlay dimming ────────────────────────────────────────── */
+  #sensor-overlay {
+    transition: opacity 0.25s ease;
   }
 
   /* ── Bottom bar / Preset tray ─────────────────────────────────────────────── */

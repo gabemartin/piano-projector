@@ -38,22 +38,32 @@ Outputs to `dist/`. Point your PHP-capable web server at the project root with `
 ```
 Browser (Vite SPA)
 ├── Two.js              — procedural vector geometry (canvas renderer)
-├── GSAP                — loop timing, duration, speed (timeScale)
-├── dynamic-renderer.js — renders pattern JSON schemas as live animations (vector source)
+├── GSAP                — loop timing, duration, speed (timeScale); tray physics animation
+├── dynamic-renderer.js — renders pattern JSON schemas as live animations (vector source);
+│                         supports per-shape rotation field
 ├── bitmap-spin.js      — spins a square image on the canvas (bitmap source)
 ├── video-loop.js       — plays a video letterboxed with optional crossfade (video source)
 ├── Pattern Editor      — floating panel with mini SVG canvas for shape editing
+│   └── shape-properties.js — stroke 0.5–20, fill color, rotation, line tilt
 ├── Web Audio API       — oscillator synth + metronome clicks
 ├── Tailwind/DaisyUI    — UI components
+├── Sidebar (w-72)
+│   ├── src/controls/sound-panel.js   — 12-row sound workspace: color-coded dots, mute/solo,
+│   │                                   level bars (rAF), detail controls, Save Preset shortcut
+│   ├── src/controls/audio-panel.js   — piano keyboard + scale buttons
+│   ├── src/controls/render-panel.js  — registry-driven parameter controls
+│   └── src/controls/satellite-panel.js — arrange-mode panel: per-satellite size/fill/orbit/angle/speed
 ├── Bottom bar
 │   ├── src/controls/preset-store.js  — localStorage CRUD + applyPresetData
-│   ├── src/controls/preset-tray.js   — horizontal scroll-snap tray (click=apply, drag=drop to track)
+│   ├── src/controls/preset-tray.js   — keyed-DOM tray; new icons pop+spring in, neighbors
+│   │                                   roll/settle via GSAP elastic ease (marble physics feel)
 │   └── src/timeline/
 │       ├── track.js        — drag-drop timeline track, chips, loop stepper, ratio, reorder
 │       ├── player.js       — RAF scheduler: apply each preset for loops×wallTime, loop sequence
 │       ├── metronome.js    — Web Audio lookahead click scheduler, visual beat flash
 │       └── auto-adjust.js — pure math: derive BPM, compute grid, set loops/speed/duration
-└── app-state.js now carries: playbackMode, timeline{items,matchBy}, metronome{enabled,bpm,beatsPerBar,derive}
+└── app-state.js carries: playbackMode, patternEditMode ('play'|'arrange'), selectedSensorId,
+    timeline{items,matchBy}, metronome{enabled,bpm,beatsPerBar,derive}
 
 PHP (built-in server / Apache / Nginx)
 ├── api/clips.php    — REST CRUD for session clips → data/clips/
@@ -189,7 +199,9 @@ Same REST shape as clips. Pattern JSON is stored at `data/patterns/<uuid>/patter
 
 **Scale mapping**: Sensor 0 = root note, sensor 1 = 2nd scale degree, etc., wrapping to the next octave when scale degrees are exhausted. All 12 sensors always produce in-key pitches.
 
-**Audio unlock**: Browsers require a user gesture before playing audio. Click the **Enable Audio** button once in the top-right corner.
+**Reset behavior**: Pressing Reset restores all 12 sensors to their deterministic profiles (bass → treble), clears their placements, and enters tap-to-place mode. Each profile has a unique waveform, filter, envelope, and pan: sensor 0 is a griddy sub-bass sawtooth; sensor 1 is a thumpy flatwound-bass-punch square wave; sensors 2–11 step progressively to the highest open-filter sine. No randomization occurs on Reset. Each sensor has its own visual color (red → amber → teal → violet → white).
+
+**Audio unlock**: Browsers require a user gesture before playing audio. The first click or keystroke anywhere in the app silently unlocks audio.
 
 ---
 
@@ -233,6 +245,40 @@ GitHub Actions builds `dist/` via Vite and deploys with `.github/workflows/deplo
 ---
 
 ## Changelog
+
+### 2026-07-02 — Fix preset Save tray sync and state listeners
+
+- `src/controls/preset-tray.js`: detect when tray DOM is out of sync with stored presets (common after Vite HMR) and rebuild icons instead of silently skipping render.
+- `src/state/app-state.js`: `onStateChange` now supports multiple subscribers so sound panel, satellite panel, and editor panel all receive updates.
+- `src/ui/layout.js`: clip name input is synced immediately on Save / Save As click (no longer requires blurring the field first).
+- `src/main.js`: preset Save handler wrapped in try/catch with error toast.
+
+### 2026-06-28 — SpecShot feature pass: sound sidebar, deterministic reset, arrange mode, shape controls, preset animation
+
+**Sound sidebar (annotation #1)**
+- New `src/controls/sound-panel.js`: fixed sidebar with 12-row sensor list, per-sensor color-coded badge, Mute/Solo quick buttons, real-time level bar (rAF loop), and a full detail-control panel that reuses `SENSOR_CONTROL_DEFS` for the selected sensor. A secondary Save Preset shortcut lives at the top of this panel.
+- `src/ui/layout.js`: sidebar widened from `w-64` to `w-72`; added `#sound-panel` and `#satellite-panel` mounts.
+- Sensor overlay selection propagates to shared `selectedSensorId` in app-state so the sidebar stays in sync.
+
+**Deterministic Reset (annotation #2)**
+- `src/audio/sensor-params.js`: `DETERMINISTIC_SENSOR_PROFILES[12]` — hand-tuned audio params from griddy sub-bass sawtooth (sensor 0) through thumpy flatwound square (sensor 1) up to highest open-filter sine (sensor 11). Also exports `SENSOR_DOT_COLORS[12]` (red → amber → teal → violet → white).
+- `src/state/app-state.js`: `DEFAULT_SENSORS` now uses deterministic profiles; added `resetSensorsDeterministic()` helper; added `selectedSensorId` and `patternEditMode` to state shape.
+- `src/sensors/overlay.js`: Reset calls `resetSensorsDeterministic()` instead of generic `clearAllSensors()`; dot borders/glow use per-sensor `SENSOR_DOT_COLORS`; `_activeMap` exported as `getSensorActive(id)` for level meters.
+
+**Shape stroke / fill / rotation / tilt (annotation #3)**
+- `src/editor/shape-properties.js`: stroke range expanded to 20 px; fill color picker added for circle/rect/arc; rotation slider (±180°) added for all shapes; line tilt slider rotates line around midpoint.
+- `src/animation/schema.js`: `rotation` and `tiltDeg` added to `SHAPE_DEFAULTS`.
+- `src/animation/dynamic-renderer.js`: `def.rotation` applied as `Two.js` shape rotation on build.
+
+**Arrange mode + satellite editor (annotation #4)**
+- `src/controls/satellite-panel.js`: sidebar panel visible when `patternEditMode === 'arrange'`. Shows turntable disc size, ring stroke, fill toggle; per-satellite size, fill color picker, orbit radius, start angle, and speed multiplier sliders; Add / Remove Last buttons.
+- `src/controls/pattern-controls.js`: "Arrange Mode" toggle registered; satellite size range extended to 20; ring stroke range extended to 20.
+- `src/main.js`: `onStateChange` toggles `pauseAnimation` / `resumeAnimation` and freezes sensor overlay (`opacity: 0.25`, `pointer-events: none`) when entering arrange mode.
+- UX handoff: NN/g mode indicators (active badge + cursor + opacity dim) + NN/g direct manipulation (sidebar controls + schema-driven positions) + progressive disclosure (arrange panel hidden until toggled).
+
+**Preset Save visibility + tray animation (annotations #5, #6)**
+- Save Preset button added to the sound panel header in the sidebar (always visible, not buried in the bottom bar).
+- `src/controls/preset-tray.js`: refactored from full `innerHTML` replacement to keyed DOM: new icons are inserted at the front, animated with GSAP `back.out(2.2)` pop-in, and neighbors displace with `elastic.out(1, 0.5)` settle — marble rolling and landing feel. Zero new npm packages; uses the existing `gsap` dependency.
 
 ### 2026-06-27 — Overhaul timeline track UX with visual playback feedback
 

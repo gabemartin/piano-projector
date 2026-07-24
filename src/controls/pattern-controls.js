@@ -1,9 +1,9 @@
 /**
- * Pattern schema controls — turntable radius, stroke width, satellites.
+ * Pattern schema controls — turntable radius, stroke width, satellites, arrange mode.
  */
 
 import { registerControl } from './registry.js';
-import { getState, setPatternSchema } from '../state/app-state.js';
+import { getState, setPatternSchema, setPatternEditMode } from '../state/app-state.js';
 import { TURNTABLE_SNAPSHOT } from '../animation/schema.js';
 
 function getSchema(state) {
@@ -42,7 +42,7 @@ export function registerPatternControls() {
     type:    'range',
     visible: isVector,
     min:   0.5,
-    max:   8,
+    max:   20,
     step:  0.25,
     default: 2,
     getValue: s => getSchema(s).turntable?.strokeWidth ?? 2,
@@ -85,7 +85,7 @@ export function registerPatternControls() {
     type:    'range',
     visible: isVector,
     min:   1,
-    max:   12,
+    max:   20,
     step:  0.5,
     default: 4,
     getValue: s => s.patternSchema?.satellites?.[0]?.r ?? 4,
@@ -93,6 +93,19 @@ export function registerPatternControls() {
       const base = structuredClone(getSchema(s));
       base.satellites = (base.satellites ?? []).map(sat => ({ ...sat, r: v }));
       setPatternSchema(base);
+    },
+  });
+
+  registerControl({
+    id:      'patternArrangeMode',
+    label:   'Arrange Mode',
+    group:   'Pattern',
+    type:    'toggle',
+    visible: isVector,
+    default: false,
+    getValue: s => s.patternEditMode === 'arrange',
+    onChange(active) {
+      setPatternEditMode(active ? 'arrange' : 'play');
     },
   });
 }
